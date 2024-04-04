@@ -4,57 +4,36 @@
 import requests
 from bs4 import BeautifulSoup
 from selenium import webdriver
-from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
-import time
+from selenium.webdriver.support.ui import WebDriverWait as wait
+from selenium.webdriver.support import expected_conditions as EC
 
-url = "https://www.skyscanner.cz/?currency=EUR&locale=en-GB"
+def scrape_flight_prices(URL):
 
-response = requests.get(url)
-html_content = response.text
+    chrome_options = Options()
+    chrome_options.add_argument("--headless")  # Runs Chrome in headless mode.
+    chrome_options.add_argument('--no-sandbox')  # Bypass OS security model
+    chrome_options.add_argument('--disable-gpu')  # applicable to windows os only
+    chrome_options.add_argument('start-maximized')  # 
+    chrome_options.add_argument('disable-infobars')
+    chrome_options.add_argument("--disable-extensions")
 
-# Parse the HTML content
-soup = BeautifulSoup(html_content, 'html.parser')
+    # Set path to chromedriver as per your configuration
+    webdriver_service = webdriver.chrome.service.Service(executable_path='chromedriver.exe')
 
-# Extract information (as an example, finding the title)
-title = soup.find('title').text
+    # Choose the appropriate version based on your browser
+    browser = webdriver.Chrome(service=webdriver_service, options=chrome_options)
 
-# print(html_content)
+    # PARSE THE HTML
+    browser.get(URL)
+    soup = BeautifulSoup(browser.page_source, "lxml")
+    price = soup.findAll("div", attrs={'class':'Price_mainPriceContainer__MDM3O'}) 
 
-# selenium
+    prices = [price.text for price in wait(browser, 20).until(EC.presence_of_all_elements_located((By.CLASS_NAME, "Price_mainPriceContainer__MDM3O")))]
+    print(prices)
 
-# Initialize the driver (assuming Chrome)
-driver = webdriver.Chrome()  # Ensure chromedriver is in your PATH
-
-# Open the page
-driver.get("https://www.skyscanner.cz/?currency=EUR&locale=en-GB")
-
-# Allow time for the page to load (consider using explicit waits instead)
-time.sleep(5)
-
-# Example: Locate an input element and change its value
-# You'll need to inspect the page and find the correct selectors for the elements you want to interact with
-input_element = driver.find_element(By.ID, "originInput-input")
-input_element.clear()
-input_element.send_keys("Kutaisi (KUT)")
-
-# Submit the form or click the search button
-# find the button by its unique identifier and click it
-search_button = driver.find_element(By.XPATH, "//button[@aria-label='Search flights']")
-search_button.click()
-
-# Wait for results to load
-time.sleep(10)
-
-# Extract data from the results page
-# This will depend on the structure of the results page
-# data = driver.find_element(By.SOME_SELECTOR).text
-
-# Save the data to a file or process it as needed
-
-
-
-
-
+URL1="https://www.skyscanner.cz/transport/flights/prg/kut/240802/?adultsv2=1&cabinclass=economy&childrenv2=&inboundaltsenabled=false&outboundaltsenabled=false&ref=home&rtn=0&stops=!twoPlusStops"
+scrape_flight_prices(URL1)
 
 

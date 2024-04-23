@@ -1,5 +1,5 @@
 
-# RapidAPI unoficial API (uses scraping)
+# RapidAPI unoficial API
 
 import requests
 

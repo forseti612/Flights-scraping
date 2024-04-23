@@ -1,5 +1,5 @@
 
-# webscraping prices from the skyscanner website
+# webscraping prices from the skyscanner website 
 
 import requests
 from bs4 import BeautifulSoup
@@ -8,32 +8,66 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait as wait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.chrome.service import Service
+from webdriver_manager.chrome import ChromeDriverManager
+import time
 
-def scrape_flight_prices(URL):
+# skyscanner /from/to/rok,měsíc,den/
 
-    chrome_options = Options()
-    chrome_options.add_argument("--headless")  # Runs Chrome in headless mode.
-    chrome_options.add_argument('--no-sandbox')  # Bypass OS security model
-    chrome_options.add_argument('--disable-gpu')  # applicable to windows os only
-    chrome_options.add_argument('start-maximized')  # 
-    chrome_options.add_argument('disable-infobars')
-    chrome_options.add_argument("--disable-extensions")
+# skyscanner keeps giving CPATCHAS, using kayak instead for now
+# /from-to/year/month/day/ 
 
-    # Set path to chromedriver as per your configuration
-    webdriver_service = webdriver.chrome.service.Service(executable_path='chromedriver.exe')
+url = "https://www.kayak.ie/flights/PRG-KUT/2024-08-06?sort=price_a"
 
-    # Choose the appropriate version based on your browser
-    browser = webdriver.Chrome(service=webdriver_service, options=chrome_options)
+""" response = requests.get(url)
 
-    # PARSE THE HTML
-    browser.get(URL)
-    soup = BeautifulSoup(browser.page_source, "lxml")
-    price = soup.findAll("div", attrs={'class':'Price_mainPriceContainer__MDM3O'}) 
+soup = BeautifulSoup(response.text, 'html.parser') """
 
-    prices = [price.text for price in wait(browser, 20).until(EC.presence_of_all_elements_located((By.CLASS_NAME, "Price_mainPriceContainer__MDM3O")))]
-    print(prices)
+# if java script needs to run we use selenium
 
-URL1="https://www.skyscanner.cz/transport/flights/prg/kut/240802/?adultsv2=1&cabinclass=economy&childrenv2=&inboundaltsenabled=false&outboundaltsenabled=false&ref=home&rtn=0&stops=!twoPlusStops"
-scrape_flight_prices(URL1)
+# options to avoid CAPTCHA
+options = Options()
+# options.add_argument("--headless")
+options.add_argument('--no-sandbox')
+options.add_argument('--disable-gpu')
+options.add_argument('--start-maximized')
+options.add_argument('--disable-infobars')
+options.add_argument("--disable-extensions")
+# Adding a common user agent
+options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/58.0.3029.110 Safari/537.36')
+
+# run the page with js
+service = Service(ChromeDriverManager().install())
+driver = webdriver.Chrome(service=service, options=options)
+driver.get(url)
+
+time.sleep(60)
+
+html_content = driver.page_source
+
+# dealing with pop up
 
 
+
+""" # persing
+
+# print all the div classes
+# Find all div elements
+divs = soup.find_all('div')
+
+# Print the class attribute of each div
+for div in divs:
+    # Check if 'class' attribute exists for the div
+    if div.has_attr('class'):
+        print(div['class'])
+    else:
+        print("This div has no class.")
+
+# Find the div with class 'f8F1'
+div_content = soup.find('div', class_='f8F1-price-text')
+
+if div_content:
+    print(div_content.text)
+else:
+    print("No div with the class was found.")
+ """

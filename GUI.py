@@ -21,22 +21,35 @@ def display_result(result):
     from_city = entry1.get()
     to_city = entry2.get()
 
+    result_window.grid_columnconfigure(0, weight=0)
+    result_window.grid_columnconfigure(1, weight=0) 
+
     # heading
     text = customtkinter.CTkLabel(result_window, text=f"Flight prices from {from_city} to {to_city} during the chosen period:", font=('Roboto', 20))
-    text.grid(row = 0, column = 0, sticky="nsew")
+    text.grid(row = 0, column = 0, sticky="n", padx=25, pady = 25)
 
-    customtkinter.CTkLabel(result_window, text="Date", font=('Roboto', 15)).grid(row = 1, column = 0, padx=5)
-
-    customtkinter.CTkLabel(result_window, text="Lowest price", font=('Roboto', 15)).grid(row = 1, column = 1, padx=10, sticky = "w")
-
+    # column titles
+    customtkinter.CTkLabel(result_window, text="Date", font=('Roboto', 15)).grid(row = 1, column = 0, padx=5, sticky = "n")
+    customtkinter.CTkLabel(result_window, text="Lowest price", font=('Roboto', 15)).grid(row = 1, column = 1, padx=10, sticky = "n")
     # customtkinter.CTkLabel(result_window, text="URL", font=('Roboto', 15)).grid(row = 1, column = 2, padx=10)
 
     # display the results
     for i, x1 in enumerate(result["Date"]):
-        customtkinter.CTkLabel(result_window, text=str(x1), font=('Roboto', 12)).grid(row=i+2, column=0, padx=5)
+        customtkinter.CTkLabel(result_window, text=str(x1), font=('Roboto', 12)).grid(row=i+2, column=0, padx=5, sticky = "n")
+
+    sorted_prices = sorted(result["Best Price"])
+    lowest_five = sorted_prices[:5]
+    threshold_value = int(lowest_five[-1]*25)
 
     for i, x2 in enumerate(result["Best Price"]):
-        customtkinter.CTkLabel(result_window, text=str(x2), font=('Roboto', 12)).grid(row=i+2, column=1, padx=10)
+        if int(x2)*25 <= threshold_value:
+            bg_color = 'green'
+            label = customtkinter.CTkFrame(result_window, corner_radius=20)
+            label.grid(row=i+2, column=1, padx=10, sticky="n")
+            label.configure(bg_color=bg_color)
+            customtkinter.CTkLabel(label, text=f"{int(x2)*25} CZK", font=('Roboto', 12)).grid(row=i+2, column=1, padx=10, sticky = "n")
+        else:
+            customtkinter.CTkLabel(result_window, text=f"{int(x2)*25} CZK", font=('Roboto', 12)).grid(row=i+2, column=1, padx=10, sticky = "n")
 
     # for i, x3 in enumerate(result["URL"]):
     #    customtkinter.CTkLabel(result_window, text=str(x3), font=('Roboto', 12)).grid(row=i+2, column=2, padx=10)

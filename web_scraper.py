@@ -1,5 +1,5 @@
 
-# webscraping prices from the kayak website 
+# module to webscrape prices from the kayak website 
 
 from bs4 import BeautifulSoup
 from selenium import webdriver
@@ -25,10 +25,10 @@ options.add_argument("--disable-extensions")
 
 # rotating user agents
 user_agents = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.159 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.212 Safari/537.36",
-    "Mozilla/5.0 (iPhone14,3; U; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/602.1.50 (KHTML, like Gecko) Version/10.0 Mobile/19A346 Safari/602.1",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:110.0) Gecko/20100101 Firefox/110.0",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36 Edg/111.0.0.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Safari/605.1.15"
 ]
 
 # function to get all dates within two dates
@@ -56,8 +56,10 @@ def get_prices(airport_from, airport_to, date_start, date_end, year):
     # initiate list of all urls to be checked
     urls = []
 
+    all_dates = list(get_all_dates(date_start, date_end, year))
+
     # Generate all dates between start and end dates
-    for date in get_all_dates(date_start, date_end, year):
+    for date in all_dates:
         
         parsed_url_template = urlparse(url_template)
         path_parts = parsed_url_template.path.split('/')
@@ -72,28 +74,38 @@ def get_prices(airport_from, airport_to, date_start, date_end, year):
 
         urls.append(url)
 
-    for url in urls:
+    best_prices = []
 
+    for index, url in enumerate(urls, start=1):
+
+        print(f"Processing URL {index}: {url}") 
         # run chrome with selenium
 
         # get an agent by random
         options.add_argument(f"--user-agent={random.choice(user_agents)}")
 
-        driver = webdriver.Chrome(options=options)
-        driver.get(url)
+        html_content = None  # Initialize html-content
 
-        # ger rid of pop up window
-        time.sleep(2)
+        # driver with context manager (driver kept running in the background even after driver.quit() -- still happening sometimes!!!)
+        with webdriver.Chrome(options=options) as driver:
 
-        button = driver.find_element(By.CSS_SELECTOR, ".RxNS.RxNS-mod-stretch.RxNS-mod-variant-outline.RxNS-mod-theme-base.RxNS-mod-shape-default.RxNS-mod-spacing-base.RxNS-mod-size-small")
-        button.click()
+            driver.get(url)
 
-        # get the html code
-        time.sleep(5) # wait for the prices to load
+            # ger rid of pop up window
+            time.sleep(2)
 
-        html_content = driver.page_source
+            try:
+                button = driver.find_element(By.CSS_SELECTOR, ".RxNS.RxNS-mod-stretch.RxNS-mod-variant-outline.RxNS-mod-theme-base.RxNS-mod-shape-default.RxNS-mod-spacing-base.RxNS-mod-size-small")
+                button.click()
+            except:
+                pass
 
-        driver.quit()
+            # get the html code
+            time.sleep(8) # wait for the prices to load
+
+            html_content = driver.page_source
+
+            driver.quit()
 
         # persing the raw html
         soup = BeautifulSoup(html_content, 'html5lib')
@@ -110,19 +122,21 @@ def get_prices(airport_from, airport_to, date_start, date_end, year):
             prices.append(price_numeric)
 
         try:
-            print(min(prices))
+            best_prices.append(min(prices))
         except:
-            print("None found")
+            best_prices.append("None found")
+        
+    # Create a DataFrame
+    resulting_data = {
+        'Date': all_dates,
+        'Best Price': best_prices,
+        'URL': urls
+    }
 
+    return(resulting_data)
 
+# test
 if __name__ == "__main__":
     get_prices("PRG", "KUT", "08-01", "08-02", "2024")
 
-
-# To do list:
-# chrome keeps running in the background even after driver.quit()
-# after some I keep getting CAPTCHA, probably need to randomize my ip or some shit? Or randomize the chrome agent options? Do some research or CAPTCHA solver maybe?
-# always include links to the website and probably top 3 options, also time it takes to get there and number of changes, is overnight? etc...
-# get prices in czk instead of EUR with actual dynamic rates
-# probably create an UI (desktop, web AP?) for the future
 

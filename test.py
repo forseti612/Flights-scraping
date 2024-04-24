@@ -7,13 +7,18 @@ file = open('result.pkl', 'rb')
 # Load the dictionary from the file
 result = pickle.load(file)
 
-for i, x1 in enumerate(result["Best Price"]):
-    print(int(x1)*25)
+rate = 25
+
+sorted_prices = sorted(result["Best Price"])
+lowest_five = sorted_prices[:5]
+threshold_value = int(lowest_five[-1])
+
+print(int(lowest_five[-1]*rate))
     
-c = CurrencyRates()
+""" c = CurrencyRates()
 rate = c.get_rate('EUR', 'CZK')
 
-print(rate)
+print(1*rate) """
 
 # To do list:
 # chrome keeps running in the background even after driver.quit()

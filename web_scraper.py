@@ -9,7 +9,6 @@ import time
 import re
 from urllib.parse import urlparse, urlunparse
 from datetime import datetime, timedelta
-import random
 
 # url format /from-to/year/month/day/
 url_template = "https://www.kayak.ie/flights/PRG-KUT/2024-08-06?sort=price_a"
@@ -21,15 +20,8 @@ options.add_argument('--disable-gpu')
 options.add_argument('--start-maximized')
 options.add_argument('--disable-infobars')
 options.add_argument("--disable-extensions")
-options.add_argument("--headless")
-
-# rotating user agents
-user_agents = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:110.0) Gecko/20100101 Firefox/110.0",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36 Edg/111.0.0.0",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Safari/605.1.15"
-]
+# options.add_argument("--headless")
+options.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36")
 
 # function to get all dates within two dates
 def get_all_dates(date_start, date_end, year):
@@ -74,20 +66,18 @@ def get_prices(airport_from, airport_to, date_start, date_end, year):
 
         urls.append(url)
 
+    # Initializations
+    html_content = None
     best_prices = []
 
-    for index, url in enumerate(urls, start=1):
+    # run chrome with selenium
 
-        print(f"Processing URL {index}: {url}") 
-        # run chrome with selenium
+    # driver with context manager (driver kept running in the background even after driver.quit() -- still happening sometimes!!!)
+    with webdriver.Chrome(options=options) as driver:
 
-        # get an agent by random
-        options.add_argument(f"--user-agent={random.choice(user_agents)}")
+        for index, url in enumerate(urls, start=1):
 
-        html_content = None  # Initialize html-content
-
-        # driver with context manager (driver kept running in the background even after driver.quit() -- still happening sometimes!!!)
-        with webdriver.Chrome(options=options) as driver:
+            print(f"Processing URL {index}: {url}") 
 
             driver.get(url)
 
@@ -105,26 +95,26 @@ def get_prices(airport_from, airport_to, date_start, date_end, year):
 
             html_content = driver.page_source
 
-            driver.quit()
+            # persing the raw html
+            soup = BeautifulSoup(html_content, 'html5lib')
 
-        # persing the raw html
-        soup = BeautifulSoup(html_content, 'html5lib')
+            # class with price = "f8F1-price-text"
+            div_content = soup.find_all('div', class_='f8F1-price-text')
 
-        # class with price = "f8F1-price-text"
-        div_content = soup.find_all('div', class_='f8F1-price-text')
+            prices = []
 
-        # find the lowest prices
-        prices = []
+            # find the lowest prices
+            for div in div_content:
+                price = div.text.strip()
+                price_numeric = float(re.sub(r'[^\d.]+', '', price))
+                prices.append(price_numeric)
 
-        for div in div_content:
-            price = div.text.strip()
-            price_numeric = re.sub(r'[^\d.]+', '', price)
-            prices.append(price_numeric)
+            try:
+                best_prices.append(min(prices))
+            except:
+                best_prices.append("None found")
 
-        try:
-            best_prices.append(min(prices))
-        except:
-            best_prices.append("None found")
+        driver.quit()
         
     # Create a DataFrame
     resulting_data = {
@@ -137,6 +127,6 @@ def get_prices(airport_from, airport_to, date_start, date_end, year):
 
 # test
 if __name__ == "__main__":
-    get_prices("PRG", "KUT", "08-01", "08-02", "2024")
+    get_prices("PRG", "KUT", "08-01", "08-11", "2024")
 
 
